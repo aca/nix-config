@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Join matching segments without re-encoding. Requires ffmpeg.
+set -euo pipefail
+
+usage() {
+  echo "Usage: vid.merge OUTPUT INPUT1 INPUT2 [INPUT...]"
+  echo "Inputs must have matching streams, codecs, and time bases. Order is preserved."
+  echo "Use an output container compatible with the input streams (usually the same extension)."
+}
+
+if [[ ${1:-} == --help || ${1:-} == -h ]]; then
+  usage
+  exit 0
+fi
+if (( $# < 3 )); then
+  usage >&2
+  exit 1
+fi
+
+die() { echo "error: $*" >&2; exit 1; }
+command -v ffmpeg >/dev/null || die "ffmpeg is required"
+
+out=$1
+shift
+[[ $out == /* ]] || out="$PWD/$out"
+[[ ! -e $out && ! -L $out ]] || die "output already exists: $out"
+
+list=$(mktemp)
+trap 'rm -f -- "$list"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+for input in "$@"; do
+  [[ -f $input && -r $input ]] || die "input is not a readable file: $input"
+  [[ $input == /* ]] || input="$PWD/$input"
+  [[ $input != *$'\n'* && $input != *$'\r'* ]] || die "input paths cannot contain newlines"
+  # FFmpeg concat lists use single quotes; escape apostrophes outside them.
+  input=${input//\'/\'\\\'\'}
+  printf "file '%s'\n" "$input" >> "$list"
+done
+
+ffmpeg -nostdin -hide_banner -n -f concat -safe 0 -i "$list" \
+  -map 0 -c copy "$out"

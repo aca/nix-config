@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "rok",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzXr9adywKYo7VG4fhBl8woyjwaxKwCZLS7bn3zsl1Dt7TxDW1cVlDoFvkiv5Hug95pQXWW/mZgpV1qSP4/5Kphba+eokbatsWuu1Gy3/OQi6XAWpt8iulxi6O6nP54yDdlKi7LPsuQ7GWceKIT1QrWv2KaiHbBHA2e0If1wDIJcEnGKxH4ghOgzbA8WkpWmhxmviDhd1FNyyNf9GclQND5IVi4rdVUoba9EF9iINWgRLLm+RF0xopnctKwX0zvw1fAAy6frXRWTrh6jfNYRJ+90Pk8/VgFpjZdo8XeuTpm9RJtKFhW8CRpq1WxVeKN1WdDOVO0ZBVl8/unftCW8hFQIDAQAB",
+  "version": "0.3.9",
+  "description": "Personal browser shortcuts, tab navigation and download organization.",
+  "background": { "service_worker": "background.js" },
+  "chrome_url_overrides": { "newtab": "newtab.html" },
+  "permissions": ["downloads", "search"],
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js", "tab-number.js"],
+      "all_frames": true,
+      "match_about_blank": true,
+      "run_at": "document_start"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+#
+# git.sshdir
+# Print an ssh-clonable URL for the git repo containing DIR (default: cwd).
+# Usage: git.sshdir [DIR]
+#   -> ssh://root/home/rok/src/codeberg.org/aca/dotfiles
+
+ROOT_DIR="$(git -C "${1:-.}" rev-parse --show-toplevel)" || exit 1
+echo "ssh://root$ROOT_DIR"

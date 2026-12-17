@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+
+pids=$(ps -ef | fzf -m --header-lines=1 | awk '{print $2}')
+
+if [ -n "$pids" ]; then
+  echo "$pids" | xargs kill -"${1:-TERM}"
+fi

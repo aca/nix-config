@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+
+nmap -p 443 --script ssl-cert "$@"
+

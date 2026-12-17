@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+
+export LD_LIBRARY_PATH="$(nix build --no-link --print-out-paths nixpkgs#libedit.out)/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec racket -l rash/repl -- "$@"

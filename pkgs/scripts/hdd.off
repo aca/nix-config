@@ -1,0 +1,14 @@
+  #!/usr/bin/env bash
+  for d in /dev/sd{a..l}; do hdparm -y $d; done
+
+  전부 스핀다운:
+  for d in /dev/sd{a..l}; do hdparm -y $d; done
+
+  상태 확인:
+  for d in /dev/sd{a..l}; do hdparm -C $d; done
+  # 'standby' = 정지, 'active/idle' = 회전 중
+
+  개별 디스크로 하려면:
+  hdparm -y /dev/sda    # sda 하나만 스핀다운
+  hdparm -C /dev/sda    # sda 상태 확인
+

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -exuo pipefail
+
+# Usage: put.archive <source_file> [destination_directory] [--force]
+# Example: put.archive xxx/yyy/z.txt zzz   -> /mnt/archive-0/zzz/xxx/yyy/z.txt
+# Example: put.archive xxx/yyy/z.txt       -> /mnt/archive-0/xxx/yyy/z.txt
+
+export ARCHIVE_BASE="/mnt/data10"
+
+put.archive "$@"

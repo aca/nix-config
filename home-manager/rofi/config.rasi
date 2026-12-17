@@ -1,0 +1,6 @@
+configuration {
+  icon-theme: "Papirus";
+  show-icons: true;
+  /* default combi is window+run only; drun makes desktop apps (waydroid etc.) show up */
+  combi-modes: [window,drun,run];
+}

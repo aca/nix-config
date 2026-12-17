@@ -1,0 +1,69 @@
+nix-config
+==========
+
+Shared NixOS, nix-darwin and Home Manager configuration. Host definitions
+and deployment commands live in the separate servers repository. Its flake
+reuses this flake's inputs and passes them to modules via specialArgs.
+
+Layout
+------
+
+- nixos/base.nix imports the shared environment, SSH, scripts and tmux.
+  Desktop modules live under nixos/desktop/ and services under nixos/services/.
+- chrome/ contains the personal browser extension and its Korean shortcut guide.
+- darwin/ contains macOS modules. shared/ works on both platforms.
+- dev/ provides system-wide development tools. home-manager/dev.nix adds
+  user-level tools and language servers.
+- home-manager/ contains user modules and their config files. Its default.nix
+  provides shell defaults and imports Elvish. Other modules are opt-in.
+- overlay.nix is the system module that orders overlays and sets Nix policy.
+  Edit overlays/unstable.nix to select packages from the unstable channel.
+- pkgs/ contains package definitions, sources and scripts. Files under
+  pkgs/scripts/ are installed by shared/scripts.nix. Put commands that need
+  Nix package paths in pkgs/shell-tools.nix or pkgs/darwin-tools.nix.
+- archive/ holds old examples and backups. Its scripts are never installed.
+
+Use the paths above for new imports. Existing consumers import files by path,
+so legacy names such as linux.nix, pkgs/home_defaults.nix and pkgs/i3.nix
+are relative symlinks. Keep pkgs/scripts/, pkgs/tmux/tmux.conf and
+pkgs/niri-config.kdl at their current paths for live checkouts.
+
+Checks
+------
+
+Run these from the repository root. The checks cover script name collisions,
+legacy imports, platform selection and host-specific Sway settings.
+
+    nix flake check --no-write-lock-file
+    nix flake check --all-systems --no-build --no-write-lock-file
+
+To evaluate a host using local changes with the sibling servers checkout,
+include new files in the Git index first (git add -N works).
+
+    nix eval --no-write-lock-file --override-input nix-config . \
+      ../servers#nixosConfigurations.root.config.system.build.toplevel.drvPath
+
+This evaluates the configuration without deploying it.
+
+Vivaldi
+-------
+
+Import the shared module in a Home Manager configuration with
+`imports = [ "${inputs.nix-config}/home-manager/vivaldi.nix" ];`.
+
+On Linux, allow unfree packages for Vivaldi. On macOS, install Vivaldi.app
+in /Applications or ~/Applications separately. Quit Vivaldi before applying
+Home Manager. The `vivaldi` command reapplies settings before startup.
+
+The Linux desktop entry and the `vivaldi` command on both platforms start
+Vivaldi with `--remote-debugging-port=9229`. On macOS, pin
+`~/Applications/Home Manager Apps/Vivaldi Launcher.app` to the Dock.
+Opening the original Vivaldi.app directly bypasses the launch flags.
+Fully quit Vivaldi before switching launchers so the new flags take effect.
+
+Only the Default profile in the main user data directory gets managed preferences.
+The launchers load chrome/ unpacked on each start, including custom profiles.
+The public key in manifest.json keeps the extension ID stable across Nix store
+paths. No signing key or release is needed. The extension handles navigation
+and the download rule documented in chrome/README.md. Run its checks with
+`node --test tests/chrome.test.cjs`.

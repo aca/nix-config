@@ -1,0 +1,131 @@
+// niri config, translated from ../i3config
+// https://github.com/YaLTeR/niri/wiki/Configuration:-Overview
+// niri live-reloads this file on change (no reload keybind needed).
+// NOTE: ~/.config/niri/config.kdl takes precedence over this file if it exists.
+
+input {
+    keyboard {
+        // xset r rate 150 35
+        repeat-delay 150
+        repeat-rate 35
+    }
+    // xkb_options ctrl:nocaps etc. would go under keyboard { xkb { options "..." } }
+}
+
+// xrandr --output DP-1 --primary --mode 2560x1440 --pos 0x0 --rotate right
+//        --output HDMI-1 --mode 3840x2160 --pos 1440x0
+// niri transforms rotate counter-clockwise; xrandr "right" (clockwise 90) = "270"
+output "DP-1" {
+    mode "2560x1440"
+    position x=0 y=0
+    transform "270"
+}
+output "HDMI-A-1" {
+    mode "3840x2160"
+    position x=1440 y=0
+}
+
+layout {
+    // default_border pixel 0
+    border {
+        off
+    }
+    focus-ring {
+        off
+    }
+    // smart_gaps on-ish
+    gaps 0
+}
+
+prefer-no-csd
+
+spawn-at-startup "fcitx5" "-d"
+// unlock secret service for chromium/vivaldi etc. (PAM provides the password at login)
+spawn-at-startup "gnome-keyring-daemon" "--start" "--components=secrets"
+
+hotkey-overlay {
+    skip-at-startup
+}
+
+binds {
+    // Basics
+    Mod+T { spawn "xterm"; }
+    Mod+Return { spawn "rofi" "-modes" "combi" "-show" "combi" "-font" "IBM Plex Sans KR 24"; }
+    Mod+X { spawn "kitty"; }
+    Mod+V { spawn "copyq" "toggle"; }
+    Mod+Q { close-window; }
+
+    Mod+F { fullscreen-window; }
+    F3 { fullscreen-window; }
+
+    // Focus (vim keys + arrows)
+    Mod+H { focus-column-left; }
+    Mod+J { focus-window-down; }
+    Mod+K { focus-window-up; }
+    Mod+L { focus-column-right; }
+    Mod+Left { focus-column-left; }
+    Mod+Down { focus-window-down; }
+    Mod+Up { focus-window-up; }
+    Mod+Right { focus-column-right; }
+
+    // Move window
+    Mod+Shift+H { move-column-left; }
+    Mod+Shift+J { move-window-down; }
+    Mod+Shift+K { move-window-up; }
+    Mod+Shift+L { move-column-right; }
+    Mod+Shift+Left { move-column-left; }
+    Mod+Shift+Down { move-window-down; }
+    Mod+Shift+Up { move-window-up; }
+    Mod+Shift+Right { move-column-right; }
+    Mod+W { move-column-right; }
+
+    // Monitors
+    Mod+BracketRight { focus-monitor-right; }
+    Mod+BracketLeft { focus-monitor-left; }
+
+    // Screenshot area to clipboard (niri built-in, replaces maim | xclip)
+    Mod+P { screenshot; }
+
+    // niri has no i3-style splits/scratchpad; closest column operations:
+    // consume window from the right into this column / expel it out
+    Mod+S { consume-window-into-column; }
+    Mod+E { expel-window-from-column; }
+
+    Mod+Shift+Space { toggle-window-floating; }
+
+    // Resize (no i3 "mode" concept in niri)
+    Mod+Z { switch-preset-column-width; }
+    Mod+Minus { set-column-width "-10%"; }
+    Mod+Equal { set-column-width "+10%"; }
+    Mod+Shift+Minus { set-window-height "-10%"; }
+    Mod+Shift+Equal { set-window-height "+10%"; }
+
+    // Workspaces (niri workspaces are dynamic, per-monitor, indexed)
+    Mod+1 { focus-workspace 1; }
+    Mod+2 { focus-workspace 2; }
+    Mod+3 { focus-workspace 3; }
+    Mod+4 { focus-workspace 4; }
+    Mod+5 { focus-workspace 5; }
+    Mod+6 { focus-workspace 6; }
+    Mod+7 { focus-workspace 7; }
+    Mod+8 { focus-workspace 8; }
+    Mod+Shift+1 { move-column-to-workspace 1; }
+    Mod+Shift+2 { move-column-to-workspace 2; }
+    Mod+Shift+3 { move-column-to-workspace 3; }
+    Mod+Shift+4 { move-column-to-workspace 4; }
+    Mod+Shift+5 { move-column-to-workspace 5; }
+    Mod+Shift+6 { move-column-to-workspace 6; }
+    Mod+Shift+7 { move-column-to-workspace 7; }
+    Mod+Shift+8 { move-column-to-workspace 8; }
+
+    // Lock (i3lock -> swaylock)
+    Mod+B { spawn "swaylock" "--color" "000000"; }
+
+    // Volume
+    XF86AudioMute { spawn "pactl" "set-sink-mute" "@DEFAULT_SINK@" "toggle"; }
+    XF86AudioRaiseVolume { spawn "pactl" "set-sink-volume" "@DEFAULT_SINK@" "+5%"; }
+    XF86AudioLowerVolume { spawn "pactl" "set-sink-volume" "@DEFAULT_SINK@" "-5%"; }
+
+    Mod+Shift+E { quit; }
+    Mod+Shift+Slash { show-hotkey-overlay; }
+}

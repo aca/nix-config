@@ -1,0 +1,1 @@
+../nixos/desktop/fcitx5.nix

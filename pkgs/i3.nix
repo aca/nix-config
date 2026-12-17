@@ -1,0 +1,1 @@
+../nixos/desktop/i3.nix

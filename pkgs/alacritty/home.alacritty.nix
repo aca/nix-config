@@ -1,0 +1,1 @@
+../../home-manager/alacritty/home.alacritty.nix

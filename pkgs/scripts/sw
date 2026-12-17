@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euxo pipefail
+
+cd /home/rok/src/git.internal/system/servers
+git pull --rebase || true
+qwer switch
