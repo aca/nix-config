@@ -222,6 +222,7 @@ fn start(a: App) void {
             if (access(l.ptr, 0) == 0) p = l;
         } else |_| {}
     };
+    if (p[0] == '~') p = std.fmt.bufPrint(&buf, "{s}{s}", .{ std.mem.span(getenv("HOME") orelse return), p[1..] }) catch return;
     const url = CFURLCreateFromFileSystemRepresentation(null, p.ptr, @intCast(p.len), 1) orelse return;
     os.async(dispatch_get_global_queue(0x21, 0), @constCast(url), startWork);
 }

@@ -29,7 +29,7 @@ const escape_code = 53;
 /// Go to an application, or start it.
 const AppKey = struct { code: i64, app: launch.Target };
 const app_keys = [_]AppKey{
-    .{ .code = 7, .app = .{ .id = "local.zterm.terminal", .path = "/Users/rok/Applications/Home Manager Apps/ZTerm.app" } }, // x
+    .{ .code = 7, .app = .{ .id = "local.zterm.terminal", .path = "~/Applications/Home Manager Apps/ZTerm.app" } }, // x
     .{ .code = 8, .app = .{ .id = "com.vivaldi.Vivaldi", .path = "/Applications/Vivaldi.app" } }, // c
 };
 
