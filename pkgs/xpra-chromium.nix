@@ -1,0 +1,1 @@
+../nixos/services/xpra-chromium.nix

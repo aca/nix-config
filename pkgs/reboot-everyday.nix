@@ -1,0 +1,1 @@
+../nixos/services/reboot-everyday.nix

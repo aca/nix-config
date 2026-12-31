@@ -1,0 +1,5 @@
+output HDMI-A-1 mode 3840x2160@60Hz scale 1.5 position 960 0 transform normal
+output DP-1     mode 2560x1440@60Hz scale 1.5 position 0 0   transform 90
+
+workspace 1 output HDMI-A-1
+workspace 2 output DP-1

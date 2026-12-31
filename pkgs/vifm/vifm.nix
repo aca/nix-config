@@ -1,0 +1,1 @@
+../../shared/vifm/vifm.nix

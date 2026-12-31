@@ -1,0 +1,10 @@
+#!/usr/bin/env entish
+
+
+let host = [ "oci-xnzm-a1" "oci-impx-a1" "oci-jkor-a1" ]
+
+...$host |> each { echo $it; ssh $it df -h / }
+
+# ssh oci-impx-a1 df -h /
+# ssh oci-xnzm-a1 df -h /
+# ssh oci-jkor-a1 df -h /

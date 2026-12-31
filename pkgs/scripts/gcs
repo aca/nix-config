@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Amend HEAD's commit date to a random time in the first weekend after HEAD~1.
+# Errors if no weekend exists between HEAD~1 and now.
+# With a single commit (no HEAD~1), uses the most recent weekend.
+set -euo pipefail
+
+die() { echo "error: $*" >&2; exit 1; }
+
+git diff --cached --quiet || die "staged changes present (would be swept into amend)"
+now=$(date +%s)
+
+if prev_ts=$(git log -1 --format=%ct HEAD~1 2>/dev/null); then
+    # window: (HEAD~1, Monday 00:00] of the first weekend after it
+    dow=$(date -d "@$prev_ts" +%u)
+    if [ "$dow" -ge 6 ]; then
+        win_start=$((prev_ts + 1))
+        win_end=$(date -d "$(date -d "@$prev_ts" +%F) +$((8 - dow)) days 00:00" +%s)
+    else
+        win_start=$(date -d "$(date -d "@$prev_ts" +%F) +$((6 - dow)) days 00:00" +%s)
+        win_end=$((win_start + 2 * 86400))
+    fi
+else
+    # single commit: most recent weekend
+    dow=$(date +%u)
+    if [ "$dow" -ge 6 ]; then back=$((dow - 6)); else back=$((dow + 1)); fi
+    win_start=$(date -d "$(date +%F) -$back days 00:00" +%s)
+    win_end=$((win_start + 2 * 86400))
+fi
+
+[ "$win_end" -le "$now" ] || win_end=$now
+[ "$win_start" -lt "$win_end" ] || die "no weekend after previous commit"
+
+new_ts=$(shuf -i "$win_start"-"$((win_end - 1))" -n 1)
+new_date=$(date -d "@$new_ts" -R)
+GIT_COMMITTER_DATE="$new_date" git commit --amend --no-edit --allow-empty --allow-empty-message --date="$new_date"
+
+git log -1

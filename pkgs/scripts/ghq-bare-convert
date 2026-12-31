@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# ghq get --bare 로 받은 저장소를 .bare/ 서브디렉토리 레이아웃으로 변환한다.
+#
+# 사용법:
+#   ghq-bare-convert <repo>   # ghq list -p -e <repo> 로 경로 해석
+#   ghq-bare-convert          # 현재 디렉토리를 변환
+#
+# 변환 후:
+#   repo/
+#   ├── .bare/   # bare 저장소 본체 (HEAD, objects/, refs/ ...)
+#   └── .git     # "gitdir: ./.bare"
+set -euo pipefail
+
+if [ $# -ge 1 ]; then
+    dir=$(ghq list -p -e "$1")
+    if [ -z "$dir" ]; then
+        echo "error: ghq에서 '$1' 을 찾을 수 없음" >&2
+        exit 1
+    fi
+else
+    dir=$PWD
+fi
+
+if [ -e "$dir/.bare" ]; then
+    echo "이미 변환됨: $dir" >&2
+    exit 0
+fi
+
+if [ "$(git -C "$dir" rev-parse --is-bare-repository 2>/dev/null)" != "true" ]; then
+    echo "error: bare 저장소가 아님: $dir" >&2
+    exit 1
+fi
+
+mkdir "$dir/.bare"
+find "$dir" -mindepth 1 -maxdepth 1 -not -name .bare -exec mv -t "$dir/.bare" {} +
+echo "gitdir: ./.bare" > "$dir/.git"
+
+# bare 클론은 기본적으로 origin/* refs를 가져오지 않으므로 refspec 설정
+git -C "$dir" config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
+git -C "$dir" fetch --quiet
+
+echo "변환 완료: $dir"
+echo "워크트리 추가: cd $dir && git worktree add <branch>"

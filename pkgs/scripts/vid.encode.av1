@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# usage: encode-av1.sh FILE...
+# FILE -> FILE.av1.mkv (같은 폴더). 이미 인코딩된 경우 건너뜀.
+set -euo pipefail
+
+for in in "$@"; do
+  # 원래 확장자를 포함해 a.mp4 / a.mkv 가 같은 출력 이름이 되지 않도록 함
+  out="$in.av1.mkv"
+
+  if [[ -e "$out" ]]; then
+    echo "skip: $in (출력 파일 있음: $out)"
+    continue
+  fi
+  if [[ -e "$out.larger" ]]; then
+    echo "skip: $in (이전 인코딩 결과가 원본보다 컸음)"
+    continue
+  fi
+
+  # V = 표지 이미지를 제외한 영상 스트림
+  if ! codec=$(ffprobe -v error -select_streams V:0 -show_entries stream=codec_name -of csv=p=0 "$in") || [[ -z "$codec" ]]; then
+    echo "skip: $in (영상 파일이 아님)"
+    continue
+  fi
+  if [[ "$codec" == av1 || "$codec" == vvc ]]; then
+    echo "skip: $in (이미 $codec)"
+    continue
+  fi
+
+  args=()
+  # 오디오: 채널당 48k (스테레오 96k, 5.1 288k)
+  i=0
+  while read -r ch; do
+    args+=(-b:a:$i "$((ch * 48))k")
+    i=$((i + 1))
+  done < <(ffprobe -v error -select_streams a -show_entries stream=channels -of csv=p=0 "$in")
+  # 자막: MP4 자막(mov_text)은 MKV에 넣을 수 없어 SRT로 변환
+  i=0
+  while read -r sc; do
+    if [[ "$sc" == mov_text ]]; then args+=(-c:s:$i srt); else args+=(-c:s:$i copy); fi
+    i=$((i + 1))
+  done < <(ffprobe -v error -select_streams s -show_entries stream=codec_name -of csv=p=0 "$in")
+
+  echo "encode: $in -> $out"
+  # 임시 파일에 쓰고 성공했을 때만 이름을 바꿈 (중단된 파일을 완료로 오인하지 않도록)
+  part="$out.part"
+  trap 'rm -f "$part"; exit 130' INT TERM
+  # 오디오 aformat: Opus가 거부하는 5.1(side) 등을 지원되는 레이아웃으로 변환
+  if ffmpeg -nostdin -hide_banner -loglevel warning -stats -y -i "$in" \
+      -map 0:V:0 -map 0:a? -map 0:s? -map 0:t? \
+      -fps_mode:v passthrough -enc_time_base:v demux \
+      -c:v libsvtav1 -preset 2 -crf 26 -pix_fmt yuv420p10le \
+      -c:a libopus -filter:a 'aformat=channel_layouts=7.1|5.1|stereo|mono' \
+      -c:t copy "${args[@]}" \
+      -map_metadata 0 -f matroska "$part"; then
+    if (( $(stat -c %s "$part") >= $(stat -c %s "$in") )); then
+      rm -f "$part"
+      : > "$out.larger"
+      echo "skip: $in (결과가 원본보다 커서 버림)"
+    else
+      mv "$part" "$out"
+      echo "done: $in -> $out (인코딩 완료)"
+    fi
+  else
+    rm -f "$part"
+    echo "fail: $in" >&2
+  fi
+done

@@ -1,0 +1,59 @@
+#!/usr/bin/env perl
+# Read the terminal clipboard via OSC 52. In tmux use get-clipboard request.
+use strict;
+use warnings;
+use POSIX qw(ICANON ECHO VMIN VTIME TCSANOW);
+use MIME::Base64 qw(decode_base64 encode_base64);
+
+die "usage: pbpaste-osc52 [--paste %pane]\n"
+    if @ARGV && !(@ARGV == 2 && $ARGV[0] eq '--paste' && $ARGV[1] =~ /^%\d+$/);
+if (@ARGV) {
+    exec 'tmux-clipboard', 'paste', $ARGV[1] or die "pbpaste: $!\n";
+}
+
+open my $tty, '+<', '/dev/tty' or die "pbpaste: no terminal available\n";
+my $fd = fileno $tty;
+my $saved = POSIX::Termios->new;
+$saved->getattr($fd) or die "pbpaste: tcgetattr: $!\n";
+my $mode = POSIX::Termios->new;
+$mode->getattr($fd) or die "pbpaste: tcgetattr: $!\n";
+$mode->setlflag($mode->getlflag & ~(ICANON | ECHO));
+$mode->setcc(VMIN, 1);
+$mode->setcc(VTIME, 0);
+
+my $reply = '';
+my $timeout = 0;
+eval {
+    local @SIG{qw(INT TERM HUP)} = (sub { die "pbpaste: interrupted\n" }) x 3;
+    local $SIG{ALRM} = sub {
+        $timeout = 1;
+        die length($reply) ? "pbpaste: incomplete OSC 52 reply\n"
+                           : "pbpaste: no OSC 52 reply (clipboard read disabled or unsupported)\n";
+    };
+    $mode->setattr($fd, TCSANOW) or die "pbpaste: tcsetattr: $!\n";
+    alarm 2;
+    syswrite($tty, "\e]52;c;?\a") or die "pbpaste: write: $!\n";
+    while (sysread($tty, my $chunk, 65536)) {
+        $reply .= $chunk;
+        last if $chunk =~ /[\a\\]/;
+    }
+};
+alarm 0;
+my $error = $@;
+$saved->setattr($fd, TCSANOW) or die "pbpaste: restore terminal: $!\n";
+# Let tmux distinguish a silent terminal from an empty or malformed reply.
+if ($timeout && !length $reply) {
+    warn $error;
+    exit 2;
+}
+die $error if $error;
+
+# Accept the clipboard or an omitted selection, terminated by BEL or ST.
+$reply =~ /\A\e\]52;c?;([^;]*)(?:\a|\e\\)\z/ or die "pbpaste: invalid OSC 52 reply\n";
+my $payload = $1;
+die "pbpaste: clipboard read refused\n" if $payload eq '?';
+my $data = decode_base64($payload);
+# MIME::Base64 skips invalid characters. Check the whole reply before printing.
+die "pbpaste: invalid base64 in OSC 52 reply\n" unless encode_base64($data, '') eq $payload;
+
+print $data;

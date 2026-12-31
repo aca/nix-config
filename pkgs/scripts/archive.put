@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euxo pipefail
+
+imrdiff --rml "$1" "$2/$1" || shq add -- mv -v -n "$1" "$2"/

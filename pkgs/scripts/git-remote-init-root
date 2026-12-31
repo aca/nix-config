@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+#
+# git-remote-root
+# Add a git remote "root" for the current repo, pointing at rok@root:<git-root>
+# Usage: cd ~/src/github.com/aca/containers/postgres-18 && git-remote-root
+#   -> git remote add root rok@root:/home/rok/src/github.com/aca/containers
+
+# make sure we're inside a git repo
+if ! git rev-parse --is-inside-work-tree &>/dev/null; then
+  echo "Error: Not inside a Git repository." >&2
+  exit 1
+fi
+
+ROOT_DIR="$(git rev-parse --show-toplevel)"
+REMOTE_URL="rok@root:$ROOT_DIR"
+
+set -x
+git remote add root "$REMOTE_URL"

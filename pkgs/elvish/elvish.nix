@@ -1,0 +1,1 @@
+../../home-manager/elvish/elvish.nix

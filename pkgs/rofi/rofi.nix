@@ -1,0 +1,1 @@
+../../home-manager/rofi/rofi.nix

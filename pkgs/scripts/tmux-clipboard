@@ -1,0 +1,54 @@
+#!/usr/bin/env perl
+# tmux sends OSC 52 on copy. On a local desktop also support native clipboard tools.
+use strict;
+use warnings;
+
+my ($action, $pane) = @ARGV;
+die "usage: tmux-clipboard copy | paste %pane\n"
+    unless (@ARGV == 1 && $action eq 'copy')
+        || (@ARGV == 2 && $action eq 'paste' && $pane =~ /\A%\d+\z/);
+
+# Existing sessions may still call this helper for copy.
+if ($action eq 'copy') {
+    exit if $ENV{SSH_CONNECTION};
+    exec 'pbcopy' or die "tmux-clipboard: $!\n";
+}
+
+sub read_clipboard {
+    open my $pipe, '-|', @_ or return;
+    local $/;
+    my $data = <$pipe>;
+    close $pipe or return;
+    return $data // '';
+}
+
+my $data;
+unless ($ENV{SSH_CONNECTION}) {
+    # The popup has a tty. Try the desktop clipboard before querying that tty.
+    local $ENV{PBPASTE_NATIVE_ONLY} = 1;
+    $data = read_clipboard('pbpaste');
+}
+if (!defined $data) {
+    # Remember the selection before querying. A different buffer may appear
+    # while waiting for a terminal that only supports clipboard writes.
+    my $selection = `tmux display-message -p '#{buffer_name}'`;
+    chomp $selection;
+    $data = read_clipboard('pbpaste-osc52');
+    if (!defined $data) {
+        if ($? == (2 << 8) && $selection =~ /\Aselection-\d+\z/) {
+            exec 'tmux', 'paste-buffer', '-p', '-b', $selection, '-t', $pane;
+        }
+        exec 'tmux', 'display-message', '-t', $pane, 'Clipboard unavailable (Prefix + ] for tmux buffer)';
+    }
+}
+
+# Prefix + p runs in a popup with its own tty. Paste only our temporary buffer.
+exit unless length $data;
+my $buffer = "clipboard-$$-" . int(rand(1_000_000_000));
+open my $pipe, '|-', 'tmux', 'load-buffer', '-b', $buffer, '-' or die "tmux-clipboard: $!\n";
+print {$pipe} $data;
+close $pipe or die "tmux-clipboard: cannot load buffer\n";
+if (system('tmux', 'paste-buffer', '-dp', '-b', $buffer, '-t', $pane)) {
+    system('tmux', 'delete-buffer', '-b', $buffer);
+    exit 1;
+}

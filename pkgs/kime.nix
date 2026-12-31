@@ -1,0 +1,1 @@
+../nixos/desktop/kime.nix
