@@ -132,6 +132,10 @@ in
     };
   };
 
+  # The server stays locked with the lid closed.
+  system.defaults.CustomSystemPreferences."/Library/Preferences/com.apple.loginwindow".UsesLargeDateTime = false;
+  system.defaults.CustomUserPreferences."com.apple.loginwindow".UsesLargeDateTime = false;
+
   system.defaults = {
     NSGlobalDomain = {
       InitialKeyRepeat = 15; # 225 ms
