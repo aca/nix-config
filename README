@@ -57,8 +57,8 @@ contains Vivaldi.app. Vivaldi handles subsequent updates. The `vivaldi`
 command reapplies settings before startup, including energy saving and
 tab hibernation on macOS.
 
-Import `shared/vivaldi.nix` in NixOS or nix-darwin to recommend Google as
-the search provider. NixOS laptops can also import
+Import `shared/vivaldi.nix` in NixOS to recommend Google as the search
+provider. On macOS, `darwin/mac.nix` already imports it. NixOS laptops can also import
 `nixos/desktop/vivaldi-battery.nix` to recommend energy saving on low battery.
 
 The Linux desktop entry and the `vivaldi` command on both platforms start

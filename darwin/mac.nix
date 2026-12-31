@@ -114,7 +114,10 @@ let
   ];
 in
 {
-  imports = [ inputs.nix-plist-manager.darwinModules.default ];
+  imports = [
+    inputs.nix-plist-manager.darwinModules.default
+    ../shared/vivaldi.nix
+  ];
 
   programs.nix-plist-manager = {
     enable = true;
@@ -170,7 +173,10 @@ in
 
   system.startup.chime = false;
 
-  environment.systemPackages = [ pkgs.ghostty-bin.terminfo ];
+  environment.systemPackages = [
+    pkgs.ghostty-bin.terminfo
+    pkgs.google-chrome # unfree, allowed by overlay.nix
+  ];
 
   # The state file remembers what was disabled, so removed lines are enabled again.
   system.activationScripts.extraActivation.text = ''
